@@ -17,6 +17,15 @@ GROUNDING_RULES = (
     "Never invent or infer product names, prices, stock, ratings, or specifications. If the records do not answer a question, say what is missing. "
     "Do not imply a product is in stock unless its supplied stock is above zero. Explain recommendations by citing supplied facts."
 )
+GREETING_ONLY = re.compile(
+    r"^(?:hi|hello|hey|good morning|good afternoon|good evening|bonjour|salut|coucou|salam|salaam|assalamu alaikum)"
+    r"(?:\s+(?:there|smartshop|assistant))*[.!?, ]*$",
+    re.IGNORECASE,
+)
+
+
+def _is_greeting_only(message: str) -> bool:
+    return bool(GREETING_ONLY.fullmatch(message.strip()))
 
 
 def _product_context(products: list[Product]) -> str:
@@ -71,6 +80,17 @@ def recommend(db: Session, query: str, limit: int = 6) -> tuple[ShoppingCriteria
 
 def _understand_and_retrieve(payload: dict[str, Any]) -> dict[str, Any]:
     user_context = [item.get("content", "") for item in payload["history"] if item.get("role") == "user"][-5:]
+    if not payload.get("image_data_url") and _is_greeting_only(payload["message"]):
+        return {
+            **payload,
+            "user_context": user_context,
+            "criteria": ShoppingCriteria(),
+            "recommendations": [],
+            "image_analysis": None,
+            "image_error": None,
+            "online_search": {"status": "skipped", "results": [], "searched_at": None},
+            "greeting_only": True,
+        }
     image_analysis = None
     image_error = None
     query = payload["message"]
@@ -121,6 +141,16 @@ def _grounded_response(state: dict[str, Any]) -> dict[str, Any]:
     user_context = state["user_context"]
     criteria = state["criteria"]
     recommendations = state["recommendations"]
+    if state.get("greeting_only"):
+        return {
+            "answer": "Hi! I’m SmartShop’s electronics shopping assistant. Tell me what device you’re looking for, your budget, or share a product photo, and I’ll help you find a match.",
+            "mode": "greeting",
+            "products": [],
+            "criteria": _criteria_read(criteria),
+            "online_search_status": "skipped",
+            "online_searched_at": None,
+            "online_results": [],
+        }
     answer = _fallback_chat(message, criteria, recommendations)
     mode = "fallback"
     if state.get("image_error"):
