@@ -5,9 +5,9 @@ import { api } from '../lib/api'
 import type { Category, Product } from '../types/api'
 import ProductGrid from '../components/ProductGrid'
 
-type Props = { compareIds: number[]; onToggleCompare: (product: Product) => void; onAddToCart: (product: Product) => void }
+type Props = { compareIds: number[]; wishlistIds: number[]; onToggleCompare: (product: Product) => void; onToggleWishlist: (product: Product) => void; onAddToCart: (product: Product) => void }
 
-export default function ShopPage({ compareIds, onToggleCompare, onAddToCart }: Props) {
+export default function ShopPage({ compareIds, wishlistIds, onToggleCompare, onToggleWishlist, onAddToCart }: Props) {
   const [params, setParams] = useSearchParams()
   const [categories, setCategories] = useState<Category[]>([])
   const [products, setProducts] = useState<Product[]>([])
@@ -70,11 +70,11 @@ export default function ShopPage({ compareIds, onToggleCompare, onAddToCart }: P
           <label className="filter-label">Brand<select value={brand} onChange={(event) => setBrand(event.target.value)}><option value="">All brands</option>{brands.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
           <label className="filter-label">Minimum price <span className="filter-hint">MAD</span><input type="number" min="0" step="100" placeholder="No minimum" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} /></label>
           <label className="filter-label">Maximum price <span className="filter-hint">MAD</span><input type="number" min="0" step="100" placeholder="No maximum" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} /></label>
-          <div className="filter-note"><span className="filter-note-dot" /><p>Prices and stock are shown as demo catalog data.</p></div>
+          <div className="filter-note"><span className="filter-note-dot" /><p>Each listing shows its catalog price and availability. Store-enabled products can be ordered online.</p></div>
         </aside>
         <main className="shop-results">
           <div className="results-heading"><div><span className="eyebrow">THE COLLECTION</span><h2>{category || 'All products'}</h2></div><span>{loading ? 'Finding a good fit…' : `${products.length} ${products.length === 1 ? 'product' : 'products'}`}</span></div>
-          {error ? <div className="error-panel"><h3>Catalog connection needed</h3><p>{error}</p></div> : <ProductGrid products={products} compareIds={compareIds} onToggleCompare={onToggleCompare} onAddToCart={onAddToCart} loading={loading} emptyTitle="Nothing matched those filters" />}
+          {error ? <div className="error-panel"><h3>Catalog connection needed</h3><p>{error}</p></div> : <ProductGrid products={products} compareIds={compareIds} wishlistIds={wishlistIds} onToggleCompare={onToggleCompare} onToggleWishlist={onToggleWishlist} onAddToCart={onAddToCart} loading={loading} emptyTitle="Nothing matched those filters" />}
           {!loading && !error && products.length > 0 && <button className="button button-quiet clear-filters" onClick={clearFilters}><X size={15} /> Clear filters</button>}
         </main>
       </div>

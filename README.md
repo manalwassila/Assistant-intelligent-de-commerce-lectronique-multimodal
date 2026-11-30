@@ -16,7 +16,7 @@ SmartShop AI is an academic electronics shopping assistant with a catalog, recom
 frontend/                 React + TypeScript client
   src/components/         Shared product cards and grids
   src/lib/                API client and formatting helpers
-  src/pages/               Home, catalog, product, assistant, compare, basket, store manager
+  src/pages/               Home, catalog, product, assistant, recommendations, saved items, compare, basket, store manager
 backend/
   app/api/                 Health, catalog, and assistant routes
   app/core/                Environment-backed configuration

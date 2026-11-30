@@ -1,4 +1,4 @@
-import { ArrowRight, Bot, GitCompareArrows, Menu, ShoppingBag, Sparkles, Store, X } from 'lucide-react'
+import { ArrowRight, Bot, GitCompareArrows, Heart, Home, Menu, ShoppingBag, Sparkles, Store, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Route, Routes } from 'react-router-dom'
 import AboutPage from './pages/AboutPage'
@@ -9,6 +9,8 @@ import ProductPage from './pages/ProductPage'
 import ShopPage from './pages/ShopPage'
 import AdminPage from './pages/AdminPage'
 import CartPage from './pages/CartPage'
+import RecommendationsPage from './pages/RecommendationsPage'
+import SavedPage from './pages/SavedPage'
 import type { Product } from './types/api'
 import type { CartLine } from './types/api'
 
@@ -26,6 +28,13 @@ function readSavedCart(): CartLine[] {
   } catch { return [] }
 }
 
+function readWishlist(): number[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem('smartshop-wishlist') ?? '[]')
+    return Array.isArray(parsed) ? parsed.filter((item): item is number => Number.isInteger(item)) : []
+  } catch { return [] }
+}
+
 function NotFound() {
   return <div className="page-shell not-found"><span className="eyebrow">404 / WRONG TURN</span><h1>That page went<br /><em>somewhere else.</em></h1><p>The good news: the product catalog is still right here.</p><Link className="button button-primary" to="/shop">Back to the shop <ArrowRight size={16} /></Link></div>
 }
@@ -33,11 +42,13 @@ function NotFound() {
 export default function App() {
   const [compareIds, setCompareIds] = useState(readSavedCompareList)
   const [cart, setCart] = useState(readSavedCart)
+  const [wishlistIds, setWishlistIds] = useState(readWishlist)
   const [toast, setToast] = useState('')
   const [mobileOpen, setMobileOpen] = useState(false)
 
   useEffect(() => { localStorage.setItem('omnishop-compare', JSON.stringify(compareIds)) }, [compareIds])
   useEffect(() => { localStorage.setItem('omnishop-cart', JSON.stringify(cart)) }, [cart])
+  useEffect(() => { localStorage.setItem('smartshop-wishlist', JSON.stringify(wishlistIds)) }, [wishlistIds])
   useEffect(() => {
     if (!toast) return
     const timer = window.setTimeout(() => setToast(''), 2600)
@@ -54,6 +65,12 @@ export default function App() {
       setCompareIds((current) => [...current, product.id])
       setToast(`${product.name} added to comparison`)
     }
+  }
+
+  function toggleWishlist(product: Product) {
+    const saved = wishlistIds.includes(product.id)
+    setWishlistIds((current) => saved ? current.filter((id) => id !== product.id) : [...current, product.id])
+    setToast(saved ? `${product.name} removed from saved items` : `${product.name} saved on this device`)
   }
 
   function addToCart(product: Product) {
@@ -76,21 +93,22 @@ export default function App() {
       <header className="site-header">
         <Link className="brand-mark" to="/"><span className="brand-icon"><ShoppingBag size={17} /></span><span>Smart<span className="brand-light">Shop</span><i>AI</i></span></Link>
         <nav className={`site-nav ${mobileOpen ? 'mobile-open' : ''}`} aria-label="Main navigation">
+          <NavLink to="/" onClick={() => setMobileOpen(false)}><Home size={15} /> Home</NavLink>
           <NavLink to="/shop" onClick={() => setMobileOpen(false)}>Shop</NavLink>
-          <NavLink to="/cart" onClick={() => setMobileOpen(false)} className="nav-compare"><ShoppingBag size={15} /> Basket {cart.reduce((sum, line) => sum + line.quantity, 0) > 0 && <span className="compare-count">{cart.reduce((sum, line) => sum + line.quantity, 0)}</span>}</NavLink>
-          <NavLink to="/assistant" onClick={() => setMobileOpen(false)} className={({ isActive }) => `nav-assistant ${isActive ? 'active' : ''}`}><Sparkles size={15} /> Assistant</NavLink>
-          <NavLink to="/compare" onClick={() => setMobileOpen(false)} className="nav-compare"><GitCompareArrows size={15} /> Compare {compareIds.length > 0 && <span className="compare-count">{compareIds.length}</span>}</NavLink>
+          <NavLink to="/assistant" onClick={() => setMobileOpen(false)} className={({ isActive }) => `nav-assistant ${isActive ? 'active' : ''}`}><Sparkles size={15} /> AI assistant</NavLink>
+          <NavLink to="/recommendations" onClick={() => setMobileOpen(false)}>Recommendations</NavLink>
           <NavLink to="/about" onClick={() => setMobileOpen(false)}>About</NavLink>
-          <NavLink to="/admin" onClick={() => setMobileOpen(false)}><Store size={15} /> Store manager</NavLink>
         </nav>
-        <div className="header-right"><span className="header-edition">THOUGHTFUL TECH, FOUND.</span><Link className="header-cta" to="/assistant">Ask SmartShop <ArrowRight size={15} /></Link></div>
+        <div className="header-right"><Link className="header-saved" to="/saved" aria-label={`Saved items, ${wishlistIds.length}`}><Heart size={18} />{wishlistIds.length > 0 && <span>{wishlistIds.length}</span>}</Link><Link className="header-basket" to="/cart" aria-label={`Basket, ${cart.reduce((sum, line) => sum + line.quantity, 0)} items`}><ShoppingBag size={18} />{cart.reduce((sum, line) => sum + line.quantity, 0) > 0 && <span>{cart.reduce((sum, line) => sum + line.quantity, 0)}</span>}</Link><Link className="header-cta" to="/assistant">Ask SmartShop <ArrowRight size={15} /></Link></div>
         <button className="mobile-menu-button" onClick={() => setMobileOpen((open) => !open)} aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'}>{mobileOpen ? <X /> : <Menu />}</button>
       </header>
       <main className="main-content">
         <Routes>
-          <Route path="/" element={<HomePage compareIds={compareIds} onToggleCompare={toggleCompare} onAddToCart={addToCart} />} />
-          <Route path="/shop" element={<ShopPage compareIds={compareIds} onToggleCompare={toggleCompare} onAddToCart={addToCart} />} />
-          <Route path="/products/:id" element={<ProductPage compareIds={compareIds} onToggleCompare={toggleCompare} onAddToCart={addToCart} />} />
+          <Route path="/" element={<HomePage compareIds={compareIds} wishlistIds={wishlistIds} onToggleCompare={toggleCompare} onToggleWishlist={toggleWishlist} onAddToCart={addToCart} />} />
+          <Route path="/shop" element={<ShopPage compareIds={compareIds} wishlistIds={wishlistIds} onToggleCompare={toggleCompare} onToggleWishlist={toggleWishlist} onAddToCart={addToCart} />} />
+          <Route path="/products/:id" element={<ProductPage compareIds={compareIds} wishlistIds={wishlistIds} onToggleCompare={toggleCompare} onToggleWishlist={toggleWishlist} onAddToCart={addToCart} />} />
+          <Route path="/recommendations" element={<RecommendationsPage compareIds={compareIds} wishlistIds={wishlistIds} onToggleCompare={toggleCompare} onToggleWishlist={toggleWishlist} onAddToCart={addToCart} />} />
+          <Route path="/saved" element={<SavedPage wishlistIds={wishlistIds} compareIds={compareIds} onToggleCompare={toggleCompare} onToggleWishlist={toggleWishlist} onAddToCart={addToCart} />} />
           <Route path="/assistant" element={<AssistantPage compareIds={compareIds} onToggleCompare={toggleCompare} />} />
           <Route path="/compare" element={<ComparePage compareIds={compareIds} onToggleCompare={toggleCompare} />} />
           <Route path="/about" element={<AboutPage />} />
@@ -99,7 +117,7 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
-      <footer className="site-footer"><Link className="brand-mark footer-brand" to="/"><span className="brand-icon"><ShoppingBag size={15} /></span><span>Smart<span className="brand-light">Shop</span><i>AI</i></span></Link><span>Considered tech. Clearer choices.</span><span>Academic project · Cash-on-delivery checkout</span><Link to="/about">About the project <ArrowRight size={14} /></Link></footer>
+      <footer className="site-footer"><Link className="brand-mark footer-brand" to="/"><span className="brand-icon"><ShoppingBag size={15} /></span><span>Smart<span className="brand-light">Shop</span><i>AI</i></span></Link><span>Considered tech. Clearer choices.</span><span>Saved items stay in this browser · Cash on delivery</span><Link to="/admin"><Store size={14} /> Store manager</Link><Link to="/about">About <ArrowRight size={14} /></Link></footer>
       {toast && <div className="toast-message" role="status"><span className="toast-dot" />{toast}</div>}
       <Link className={`floating-compare ${compareIds.length ? 'visible' : ''}`} to="/compare" aria-label={`Compare ${compareIds.length} products`}><GitCompareArrows size={17} /><span>Compare picks</span><b>{compareIds.length}</b></Link>
       <Link className="floating-assistant" to="/assistant" aria-label="Open shopping assistant"><Bot size={19} /></Link>

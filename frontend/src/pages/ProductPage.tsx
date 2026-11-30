@@ -1,13 +1,13 @@
-import { ArrowLeft, Check, GitCompareArrows, PackageCheck, ShieldCheck, ShoppingBag, Star, Truck } from 'lucide-react'
+import { ArrowLeft, Check, GitCompareArrows, Heart, PackageCheck, ShieldCheck, ShoppingBag, Star, Truck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { formatPrice, humanize, initials, specEntries } from '../lib/format'
 import type { Product } from '../types/api'
 
-type Props = { compareIds: number[]; onToggleCompare: (product: Product) => void; onAddToCart: (product: Product) => void }
+type Props = { compareIds: number[]; wishlistIds: number[]; onToggleCompare: (product: Product) => void; onToggleWishlist: (product: Product) => void; onAddToCart: (product: Product) => void }
 
-export default function ProductPage({ compareIds, onToggleCompare, onAddToCart }: Props) {
+export default function ProductPage({ compareIds, wishlistIds, onToggleCompare, onToggleWishlist, onAddToCart }: Props) {
   const { id } = useParams()
   const [product, setProduct] = useState<Product | null>(null)
   const [loading, setLoading] = useState(true)
@@ -22,6 +22,7 @@ export default function ProductPage({ compareIds, onToggleCompare, onAddToCart }
   if (loading) return <div className="page-shell"><div className="detail-skeleton" /></div>
   if (!product) return <div className="page-shell error-panel"><h2>Product unavailable</h2><p>{error}</p><Link className="button button-secondary" to="/shop">Back to the shop</Link></div>
   const selected = compareIds.includes(product.id)
+  const saved = wishlistIds.includes(product.id)
   return (
     <div className="page-shell product-page">
       <Link to="/shop" className="back-link"><ArrowLeft size={16} /> Back to the collection</Link>
@@ -31,6 +32,7 @@ export default function ProductPage({ compareIds, onToggleCompare, onAddToCart }
           <div className="detail-price">{formatPrice(product.price)}<small>{product.is_store_item ? 'Price in Moroccan dirhams · cash on delivery' : 'Catalog example price in Moroccan dirhams'}</small></div>
           {product.source_url && <p className="detail-source">Manufacturer product details: <a href={product.source_url} target="_blank" rel="noreferrer">official source</a></p>}
           <button className={`button ${selected ? 'button-secondary' : 'button-primary'} detail-compare`} onClick={() => onToggleCompare(product)}><GitCompareArrows size={17} /> {selected ? 'Remove from comparison' : 'Add to comparison'} {selected && <Check size={16} />}</button>
+          <button className={`button button-secondary detail-save ${saved ? 'saved' : ''}`} onClick={() => onToggleWishlist(product)}><Heart size={17} fill={saved ? 'currentColor' : 'none'} />{saved ? 'Saved on this device' : 'Save for later'}</button>
           <button className="button button-primary detail-cart" disabled={product.stock < 1 || product.is_store_item !== true} onClick={() => onAddToCart(product)}><ShoppingBag size={17} />{product.is_store_item ? product.stock > 0 ? 'Add to basket' : 'Out of stock' : 'Demo item · not for sale'}</button>
           <div className="detail-promises"><span><PackageCheck size={17} /> {product.is_store_item ? 'Stock reserved at checkout' : 'Catalog listing'}</span><span><Truck size={17} /> {product.is_store_item ? 'Delivery tracked by the store' : 'Not enabled for orders'}</span><span><ShieldCheck size={17} /> Cash on delivery</span></div>
           <div className="specification-block"><div className="spec-heading"><div><span className="eyebrow">THE DETAILS</span><h2>Specifications</h2></div></div><dl className="spec-grid">{specEntries(product.specifications).map(([key, value]) => <div key={key}><dt>{humanize(key)}</dt><dd>{Array.isArray(value) ? value.join(', ') : String(value)}</dd></div>)}</dl></div>
